@@ -1,0 +1,146 @@
+ReverseClient.java
+
+import ReverseModule.*; 
+import org.omg.CosNaming.*; 
+import org.omg.CosNaming.NamingContextPackage.*; 
+import org.omg.CORBA.*; 
+ 
+import java.io.BufferedReader; 
+import java.io.InputStreamReader; 
+ 
+public class ReverseClient { 
+    public static void main(String[] args) { 
+        try { 
+            // Initialize ORB 
+            ORB orb = ORB.init(args, null); 
+ 
+            // Get reference to NameService 
+            org.omg.CORBA.Object objRef = orb.resolve_initial_references("NameService"); 
+            NamingContextExt ncRef = NamingContextExtHelper.narrow(objRef); 
+ 
+            // Lookup for Reverse object 
+            Reverse reverse = ReverseHelper.narrow(ncRef.resolve_str("Reverse")); 
+ 
+            // Read input from user 
+            System.out.print("Enter a string: "); 
+            BufferedReader br = new BufferedReader(new InputStreamReader(System.in)); 
+            String input = br.readLine(); 
+ 
+            // Call remote method 
+            String result = reverse.reverse_string(input); 
+            System.out.println(result); 
+ 
+        } catch (Exception e) { 
+            e.printStackTrace(); 
+        } 
+    } 
+} 
+
+----------------------------------------------------
+ReverseServer.java
+import ReverseModule.*; 
+import org.omg.CosNaming.*; 
+import org.omg.CosNaming.NamingContextPackage.*; 
+import org.omg.CORBA.*; 
+import org.omg.PortableServer.*; 
+ 
+public class ReverseServer { 
+    public static void main(String[] args) { 
+        try { 
+            ORB orb = ORB.init(args, null); 
+ 
+            POA rootPOA = POAHelper.narrow(orb.resolve_initial_references("RootPOA")); 
+            rootPOA.the_POAManager().activate(); 
+ 
+            ReverseImpl reverseImpl = new ReverseImpl(); 
+            org.omg.CORBA.Object ref = rootPOA.servant_to_reference(reverseImpl); 
+            Reverse h_ref = ReverseHelper.narrow(ref); 
+ 
+            NamingContextExt ncRef = NamingContextExtHelper.narrow( 
+                orb.resolve_initial_references("NameService") 
+            ); 
+ 
+            NameComponent[] path = ncRef.to_name("Reverse"); 
+            ncRef.rebind(path, h_ref); 
+ 
+            System.out.println("Reverse Server is running..."); 
+            orb.run(); 
+        } catch (Exception e) { 
+            e.printStackTrace(); 
+        } 
+    } 
+} 
+
+
+-------------------------------------
+ReverseModule.idl
+module ReverseModule {
+
+    interface Reverse {
+
+        string reverse_string(in string name);
+
+    };
+
+};
+
+
+----------------------------------------
+ReverseImpl.java
+ import ReverseModule.ReversePOA; 
+ 
+public class ReverseImpl extends ReversePOA { 
+    public ReverseImpl() { 
+        System.out.println("Reverse Object Created"); 
+    } 
+ 
+    public String reverse_string(String name) { 
+        return "Server Send " + new StringBuilder(name).reverse(); 
+    } 
+}    
+
+
+
+------------------------------------------
+How to run
+version java 8 only
+
+1. java -version
+	1.8.
+2. Open CMD.
+	idlj --> enter then
+	orbd --> enter then
+	
+3. ReverseModule.idl
+module ReverseModule {
+
+    interface Reverse {
+
+        string reverse_string(in string name);
+
+    };
+
+};
+
+4. go to that folder cmd
+
+	idlj -fall ReverseModule.idl  --> paste this and click enter
+	it will create ReverseModule folder in which files must be created - Inside:
+
+Reverse.java
+ReversePOA.java
+ReverseHelper.java
+ReverseHolder.java
+_ReverseStub.java
+
+5. again in that cmd enter "javac *.java ReverseModule/*.java" which will run all java files at once
+
+6. open new cmd now, i.e. 3rd cmd with that folder - "orbd -ORBInitialPort 1056 -ORBInitialHost localhost" paste this
+
+7. again open new cmd , and start server
+	java ReverseServer -ORBInitialPort 1056 -ORBInitialHost localhost
+	
+8. open new cmd and start client
+	java ReverseClient -ORBInitialPort 1056 -ORBInitialHost localhost
+	
+

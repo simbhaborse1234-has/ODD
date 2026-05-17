@@ -1,0 +1,39 @@
+1. java -version
+	1.8.
+2. Open CMD.
+	idlj --> enter then
+	orbd --> enter then
+	
+3. ReverseModule.idl
+module ReverseModule {
+
+    interface Reverse {
+
+        string reverse_string(in string name);
+
+    };
+
+};
+
+4. go to that folder cmd
+
+	idlj -fall ReverseModule.idl  --> paste this and click enter
+	it will create ReverseModule folder in which files must be created - Inside:
+
+Reverse.java
+ReversePOA.java
+ReverseHelper.java
+ReverseHolder.java
+_ReverseStub.java
+
+5. again in that cmd enter "javac *.java ReverseModule/*.java" which will run all java files at once
+
+6. open new cmd now, i.e. 3rd cmd with that folder - "orbd -ORBInitialPort 1056 -ORBInitialHost localhost" paste this
+
+7. again open new cmd , and start server
+	java ReverseServer -ORBInitialPort 1056 -ORBInitialHost localhost
+	
+8. open new cmd and start client
+	java ReverseClient -ORBInitialPort 1056 -ORBInitialHost localhost
+	
+
